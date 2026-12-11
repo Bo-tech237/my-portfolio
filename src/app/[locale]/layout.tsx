@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { Inter, Calistoga } from 'next/font/google';
+import { notFound } from 'next/navigation';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
-import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
-import { unstable_setRequestLocale } from 'next-intl/server';
+import { hasLocale, NextIntlClientProvider } from 'next-intl';
+import { getMessages, setRequestLocale } from 'next-intl/server';
 import { RevealChat } from '@/components/RevealChat';
+import { routing } from '@/i18n/routing';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 const calistoga = Calistoga({
@@ -20,14 +21,25 @@ export const metadata: Metadata = {
     description: 'Modern & Minimalist Ferdinand Portfolio',
 };
 
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+    return routing.locales.map((locale) => ({ locale }));
+}
+
 export default async function RootLayout({
     children,
-    params: { locale },
+    params,
 }: Readonly<{
     children: React.ReactNode;
-    params: { locale: string };
+    params: Promise<{ locale: string }>;
 }>) {
-    unstable_setRequestLocale(locale);
+    const { locale } = await params;
+    if (!hasLocale(routing.locales, locale)) {
+        notFound();
+    }
+
+    setRequestLocale(locale);
     const messages = await getMessages();
 
     return (
